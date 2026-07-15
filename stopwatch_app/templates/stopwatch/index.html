@@ -1,0 +1,221 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stopwatch Ultra - Premium Precision Timer</title>
+    <!-- Google Fonts: Outfit for body, Orbitron for stopwatch digits -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Outfit:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- FontAwesome for Premium Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="{% static 'stopwatch/css/style.css' %}">
+</head>
+
+<body>
+    <!-- CSRF Token for Secure AJAX Requests -->
+    <input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+
+    <div class="app-container">
+        <!-- Sidebar: Saved Sessions Drawer -->
+        <aside class="history-sidebar" id="historySidebar">
+            <div class="sidebar-header">
+                <h2><i class="fa-solid fa-history"></i> History</h2>
+                <button class="icon-btn close-sidebar-btn" id="closeSidebarBtn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="search-filter-bar">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="sessionSearchInput" placeholder="Search sessions...">
+                </div>
+                <div class="category-select-wrapper">
+                    <select id="sessionCategoryFilter">
+                        <option value="All">All Categories</option>
+                        <option value="Workout">Workout</option>
+                        <option value="Coding">Coding</option>
+                        <option value="Study">Study</option>
+                        <option value="Cooking">Cooking</option>
+                        <option value="General">General</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="sessions-list" id="sessionsList">
+                <!-- Dynamically populated via JS -->
+                <div class="empty-state">
+                    <i class="fa-regular fa-folder-open"></i>
+                    <p>No saved sessions yet</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Display Panel -->
+        <main class="main-panel">
+            <header class="app-header">
+                <div class="logo">
+                    <i class="fa-solid fa-stopwatch animate-pulse"></i>
+                    <h1>Stopwatch <span>Ultra</span></h1>
+                </div>
+                <div class="header-actions">
+                    <button class="text-btn toggle-history-btn" id="toggleHistoryBtn">
+                        <i class="fa-solid fa-list-ul"></i> History
+                    </button>
+                    <button class="icon-btn theme-toggle-btn" id="themeToggleBtn" aria-label="Toggle Theme">
+                        <i class="fa-solid fa-sun"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="timer-section">
+                <!-- Glowing Outer Progress Ring -->
+                <div class="timer-circle-container">
+                    <svg class="progress-ring" width="340" height="340">
+                        <circle class="progress-ring__circle-bg" stroke="rgba(255,255,255,0.05)" stroke-width="12"
+                            fill="transparent" r="150" cx="170" cy="170" />
+                        <circle class="progress-ring__circle" id="timerProgressRing" stroke="var(--primary-glow)"
+                            stroke-width="12" fill="transparent" r="150" cx="170" cy="170" stroke-dasharray="942.48"
+                            stroke-dashoffset="942.48" stroke-linecap="round" />
+                    </svg>
+                    <div class="timer-face">
+                        <div class="status-indicator" id="statusIndicator">READY</div>
+                        <div class="time-display" id="timeDisplay">00:00:00<span class="milliseconds">.00</span></div>
+                        <div class="current-lap-display" id="currentLapDisplay">Lap 1</div>
+                    </div>
+                </div>
+
+                <!-- Controls Layout -->
+                <div class="control-group">
+                    <button class="btn btn-secondary" id="lapResetBtn" disabled>
+                        <i class="fa-solid fa-rotate-right"></i> Reset
+                    </button>
+                    <button class="btn btn-primary btn-start" id="startPauseBtn">
+                        <i class="fa-solid fa-play"></i> Start
+                    </button>
+                    <button class="btn btn-success" id="saveSessionBtn" disabled>
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Save
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dashboard / Statistics & Laps -->
+            <section class="dashboard-section">
+                <div class="dashboard-grid">
+                    <!-- Lap History Card -->
+                    <div class="glass-card lap-history-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-stopwatch-20"></i> Laps</h3>
+                            <span class="badge" id="lapCountBadge">0 Laps</span>
+                        </div>
+                        <div class="lap-list-container">
+                            <table class="lap-table" id="lapTable">
+                                <thead>
+                                    <tr>
+                                        <th>Lap</th>
+                                        <th>Lap Time</th>
+                                        <th>Split Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lapTableBody">
+                                    <!-- Dynamic rows via JS -->
+                                    <tr class="no-laps-row">
+                                        <td colspan="3" class="text-muted">Start the stopwatch to record laps</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Statistics Card -->
+                    <div class="glass-card stats-card">
+                        <div class="card-header">
+                            <h3><i class="fa-solid fa-chart-simple"></i> Lap Analytics</h3>
+                        </div>
+                        <div class="stats-grid">
+                            <div class="stat-item" id="fastestLapItem">
+                                <div class="stat-label"><i class="fa-solid fa-bolt text-success"></i> Fastest</div>
+                                <div class="stat-val" id="fastestLapVal">--:--.--</div>
+                            </div>
+                            <div class="stat-item" id="slowestLapItem">
+                                <div class="stat-label"><i class="fa-solid fa-tortoise text-danger"></i> Slowest</div>
+                                <div class="stat-val" id="slowestLapVal">--:--.--</div>
+                            </div>
+                            <div class="stat-item" id="averageLapItem">
+                                <div class="stat-label"><i class="fa-solid fa-calculator text-primary"></i> Average
+                                </div>
+                                <div class="stat-val" id="averageLapVal">--:--.--</div>
+                            </div>
+                            <div class="stat-item" id="totalDurationItem">
+                                <div class="stat-label"><i class="fa-solid fa-hourglass-half text-warning"></i>
+                                    Cumulative</div>
+                                <div class="stat-val" id="totalDurationVal">00:00:00.00</div>
+                            </div>
+                        </div>
+                        <div class="analytics-chart-container">
+                            <!-- Premium dynamic bar display of lap distribution -->
+                            <div class="lap-bars" id="lapBarsContainer">
+                                <p class="text-muted">Lap times distribution will display here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: Save Session Details -->
+    <div class="modal-backdrop" id="saveModal">
+        <div class="modal-content glass-card">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-floppy-disk"></i> Save Session</h2>
+                <button class="icon-btn close-modal-btn" id="closeModalBtn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="saveSessionForm" class="save-session-form">
+                <div class="form-group">
+                    <label for="sessionTitle">Session Name</label>
+                    <input type="text" id="sessionTitle" placeholder="e.g., Morning Run, Cardio, Coding Sprint"
+                        required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="sessionCategory">Category</label>
+                        <select id="sessionCategory">
+                            <option value="General">General</option>
+                            <option value="Workout">Workout</option>
+                            <option value="Coding">Coding</option>
+                            <option value="Study">Study</option>
+                            <option value="Cooking">Cooking</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="sessionNotes">Notes / Observations</label>
+                    <textarea id="sessionNotes" rows="3" placeholder="Optional notes..."></textarea>
+                </div>
+                <div class="summary-details">
+                    <span>Laps: <strong id="modalLapCount">0</strong></span>
+                    <span>Total Duration: <strong id="modalDuration">00:00.00</strong></span>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" id="cancelSaveBtn">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Session</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main JavaScript Application -->
+    <script src="{% static 'stopwatch/js/app.js' %}"></script>
+</body>
+
+</html>
